@@ -46,8 +46,10 @@ Semaforos de conteo con cola de espera FIFO. Si el recurso no esta disponible, l
 ### 3.5 Page Cache y Politicas de Escritura
 
 - **Write-Through:** Escribe a cache y a disco simultaneamente. Seguro pero lento.
-- **Write-Back:** Escribe solo a cache. El disco se actualiza despues (cuando la pagina es desalojada o hay flush). Rapido pero se pierden datos ante corte de energia. Elegimos este.
+- **Write-Back:** Escribe solo a cache. El disco se actualiza despues (cuando la pagina es desalojada o hay flush). Rapido pero se pierden datos ante corte de energia.
 - **LRU (Least Recently Used):** Cuando la cache esta llena, se desaloja la pagina que no se ha usado por mas tiempo.
+
+**En este proyecto usamos Write-Back** con flush diferido: las paginas dirty se encolan y se escriben a Flash desde el idle loop del kernel, evitando deadlocks inter-core.
 
 ### 3.6 Sistemas de Archivos
 
@@ -237,21 +239,7 @@ El sistema opera correctamente:
 - La demo MPU genera HardFault controlado y el sistema sobrevive.
 - El watchdog detecta y reinicia tareas colgadas.
 
-### 5.2 Mapeo de Practicas
-
-| Practica | Concepto | Implementacion |
-|----------|----------|----------------|
-| P2 | Syscalls | 17 servicios SVC activos |
-| P3 | Context Switch + IRQ | PendSV (R4-R11) + GPIO IRQ boton |
-| P4 | Scheduler | Round-Robin dual-core, quantum 100ms |
-| P5 | Semaforos | 3 mutex con cola FIFO via syscall |
-| P6 | Memoria Virtual | Page cache 6 frames, LRU, write-back diferido |
-| P7 | MPU + Recovery | 5 regiones HW + reinicio automatico |
-| P8 | Filesystem | PicoFS: create/write/read/delete/compact |
-| P9 | I/O | Polling, IRQ, batch I2C, UART protegida |
-| P10 | Dual-Core | Core 0 (UI) + Core 1 (control), colas inter-core |
-
-### 5.3 Problemas Encontrados y Soluciones
+### 5.2 Problemas Encontrados y Soluciones
 
 **1. EMI del relay en GPIO del boton:**
 El relay genera ruido electromagnetico al conmutar que activa GPIO 14 falsamente. Solucion: triple sampling en ISR (3 lecturas con ~1ms entre cada una) + debounce 500ms + drain de mensajes post-riego.
@@ -301,7 +289,6 @@ Las restricciones del hardware (M0+ sin MMU, prioridades fijas de excepciones, F
 │   ├── arch/            # pendsv.s, svc_handler.s, syscalls.s
 │   ├── kernel/          # scheduler, mpu, drivers, filesystem, flash_queue
 │   └── user/tasks/      # irrigation, sensor, logger, display, mpu_test
-├── diagrams.py          # Generador de diagramas
 └── CMakeLists.txt
 ```
 
